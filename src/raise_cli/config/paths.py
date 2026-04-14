@@ -7,7 +7,7 @@ Includes:
 Directory Structure (per-project):
     .raise/                    # RaiSE framework presence
     ├── manifest.yaml          # Project metadata
-    ├── config.yaml            # Project configuration
+    ├── config.toml            # Project configuration
     ├── graph/                 # Context graph cache
     └── rai/                   # AI partner state
         ├── identity/          # Rai's identity
@@ -41,7 +41,7 @@ MANIFESTS_SUBDIR = "manifests"
 # File names
 SKILLS_MANIFEST_FILE = "skills.json"
 MANIFEST_FILE = "manifest.yaml"
-CONFIG_FILE = "config.yaml"
+CONFIG_FILE = "config.toml"
 PATTERNS_FILE = "patterns.jsonl"
 CALIBRATION_FILE = "calibration.jsonl"
 SESSIONS_DIR = "sessions"

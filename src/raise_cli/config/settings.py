@@ -3,9 +3,10 @@
 Implements configuration cascade with proper precedence:
 1. CLI arguments (highest priority)
 2. Environment variables (RAI_* prefix)
-3. Project config (pyproject.toml)
-4. User config (~/.config/rai/config.toml)
-5. Defaults (lowest priority)
+3. Project config (pyproject.toml [tool.rai])
+4. Project config (.raise/config.toml — language-agnostic)
+5. User config (~/.config/rai/config.toml)
+6. Defaults (lowest priority)
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ if sys.version_info >= (3, 11):  # noqa: UP036
 else:
     import tomli as tomllib
 
-from raise_cli.config.paths import get_config_dir
+from raise_cli.config.paths import RAISE_PROJECT_DIR, get_config_dir
 
 logger = logging.getLogger(__name__)
 
@@ -83,8 +84,9 @@ class RaiSettings(BaseSettings):
     1. Constructor arguments (from CLI)
     2. Environment variables (RAI_* prefix)
     3. Project pyproject.toml [tool.rai] section
-    4. User config file (~/.config/rai/config.toml)
-    5. Field defaults
+    4. Project .raise/config.toml [rai] section (language-agnostic)
+    5. User config file (~/.config/rai/config.toml)
+    6. Field defaults
 
     Example:
         >>> # Load with defaults and env vars
@@ -153,18 +155,26 @@ class RaiSettings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,  # noqa: ARG003 -- required by Pydantic BaseSettings override
         file_secret_settings: PydanticBaseSettingsSource,  # noqa: ARG003 -- required by Pydantic BaseSettings override
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Customize settings sources to include TOML files.
+        """Customize settings sources to include TOML config files.
 
         Order (highest to lowest priority):
         1. init_settings (constructor args / CLI)
         2. env_settings (environment variables)
-        3. project_toml (pyproject.toml)
-        4. user_toml (~/.config/rai/config.toml)
-        5. file defaults (from Field definitions)
+        3. project_toml (pyproject.toml [tool.rai])
+        4. raise_toml (.raise/config.toml [rai] — language-agnostic)
+        5. user_toml (~/.config/rai/config.toml)
+        6. file defaults (from Field definitions)
         """
-        # Project-level config
+        # Project-level config (Python ecosystem)
         project_toml = TomlConfigSource(
             settings_cls, toml_file=Path("pyproject.toml"), toml_table="rai"
+        )
+
+        # Project-level config (language-agnostic, works for any ecosystem)
+        raise_toml = TomlConfigSource(
+            settings_cls,
+            toml_file=Path(RAISE_PROJECT_DIR) / "config.toml",
+            toml_table="rai",
         )
 
         # User-level config
@@ -176,7 +186,8 @@ class RaiSettings(BaseSettings):
         return (
             init_settings,  # CLI args (highest priority)
             env_settings,  # Environment variables
-            project_toml,  # pyproject.toml
+            project_toml,  # pyproject.toml [tool.rai]
+            raise_toml,  # .raise/config.toml [rai]
             user_toml,  # User config
             # Field defaults are always last (implicit)
         )
